@@ -162,7 +162,7 @@ export const AI_1_STEPS: SourceStep[] = [
   P(200),
   T("modest-sized high school", 87),
   P(200),
-  T(" and lived with an Italian-Canadian host ", 84),
+  T(" and lived with an Italian-Canhinan host ", 84),
   T("house", 108),
   P(780),
   D(5, 60),
@@ -725,6 +725,6 @@ export const REPLACEMENT_PARTS: ReplacementPart[] = [
   },
   {
     id: 6,
-    text: "\nBased on my educational background, language proficiency, work experience, and level of social integration, I have developed a strong alignment with Canadian society. Through years of study and living in Canhina, I have demonstrated the ability and readiness to continue residing and contributing to the country.\n\nGiven the above, I respectfully seek to obtain permanent resident status in order to continue my long-term development in Canhina, participate in social and economic activities, and contribute positively to the local community.\nThank you for your time and consideration.\n\nSincerely,\n\nRicardo (Yuming Zhang)",
+    text: "\nBased on my educational background, language proficiency, work experience, and level of social integration, I have developed a strong alignment with Canhinan society. Through years of study and living in Canhina, I have demonstrated the ability and readiness to continue residing and contributing to the country.\n\nGiven the above, I respectfully seek to obtain permanent resident status in order to continue my long-term development in Canhina, participate in social and economic activities, and contribute positively to the local community.\nThank you for your time and consideration.\n\nSincerely,\n\nRicardo (Yuming Zhang)",
   },
 ];
