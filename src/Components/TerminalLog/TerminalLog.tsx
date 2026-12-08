@@ -45,13 +45,9 @@ DAILY_PROC: 14,203U
 
 UID:  5241882-ALPHA
 TODAY_RANK:   #08421
-PROC_TYPE:
- [SELF-DIVESTMENT]
 
 SYS_NOTICE >>>>>>
 YOU: 8421ST USER TDY
-NARRATIVE > DIVESTED
-INDIVID  >> COMPLNCE
 
 ====================
 [II]  DATA_REDUCTION
@@ -65,30 +61,8 @@ ${formatMetric("NET WORD CHANGE", signedWordChange)}
 ${formatMetric("WORD REDUCTION", `${wordReduction.toFixed(1)}%`)}
 
 ====================
-[III]     PURGED_LOG
-ERR_404: SEM_OVRLOAD
-DELETING:  NON-PROD>
-
-[SENSORY_INTERFERE]
-OLFACT: WINT_CABBAGE
-TACTIL:   HMTWN_RAIN
->STATUS:     DELETED
-
-[BIO_STUTTER]
-RESP_PAUSE:     142
-BKSP_STRIKES:   387
-FLAG:   LING_INSTAB
-
-[LOGIC_REDUNDANCY]
-ID_CRISIS_SEG:   18
-UNSPKN_BELONG:   18
-FLAG:  ZERO_LBR_VAL
-
-====================
-[IV]     FINAL_CHECK
-LING_ALGO:   100.00%
-INDIVID:      <0.50%
-STATUS:  [COMPLIANT]`;
+[III]    FINAL_CHECK
+STATUS:   [RECEIVED]`;
   }, [rewriteStats, submissionCount]);
   const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
   const [isShuttingDown, setIsShuttingDown] = useState(false);
