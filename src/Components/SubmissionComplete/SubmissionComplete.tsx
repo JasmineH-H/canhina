@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SUBMISSION_ID } from "./submissionDetails";
 import "./SubmissionComplete.css";
 
 type SubmissionCompleteProps = {
@@ -28,7 +29,7 @@ const SubmissionComplete = ({ onStartOver }: SubmissionCompleteProps) => {
         <p>
           Application Status: <span className="bold">Submitted</span>
         </p>
-        <p>Submission ID: CAN-PR-2026-08X99Z</p>
+        <p>Submission ID: {SUBMISSION_ID}</p>
         <p>
           Date/Time: <span>{timestamp}</span>
         </p>
