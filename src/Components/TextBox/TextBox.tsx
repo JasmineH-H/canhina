@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, type RefCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TypeAnimation } from "react-type-animation";
 import SubmissionPhotos from "../SubmissionPhotos/SubmissionPhotos";
 import { preloadSubmissionPhotos } from "../SubmissionPhotos/submissionPhotoAssets";
@@ -29,9 +29,10 @@ type AnimatedPartProps = {
   onComplete: () => void;
   onCursorChange: (isActive: boolean) => void;
   steps: SourceStep[];
+  textRef: RefCallback<HTMLElement>;
 };
 
-function AnimatedPart({ onComplete, onCursorChange, steps }: AnimatedPartProps) {
+function AnimatedPart({ onComplete, onCursorChange, steps, textRef }: AnimatedPartProps) {
   const animationBlocks = useMemo(() => buildAnimationBlocks(steps), [steps]);
   const [currentAnimation, setCurrentAnimation] = useState(0);
   const hasCompletedRef = useRef(false);
@@ -44,7 +45,9 @@ function AnimatedPart({ onComplete, onCursorChange, steps }: AnimatedPartProps) 
 
   if (!activeBlock) return null;
 
-  const complete = () => {
+  const complete = (element: HTMLElement | null) => {
+    if (!element?.isConnected) return;
+
     if (currentAnimation < animationBlocks.length - 1) {
       setCurrentAnimation((current) => current + 1);
       return;
@@ -60,6 +63,7 @@ function AnimatedPart({ onComplete, onCursorChange, steps }: AnimatedPartProps) 
   return (
     <TypeAnimation
       key={activeBlock.id}
+      ref={textRef}
       preRenderFirstString={true}
       sequence={[
         activeBlock.fromText,
@@ -90,6 +94,7 @@ export default function TextBox({
   const submitButtonRef = useRef<HTMLButtonElement | null>(null);
   const fixedTextRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const suggestionTextRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const draftTextRefs = useRef<Array<HTMLElement | null>>([]);
   const hidePopoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -138,12 +143,14 @@ export default function TextBox({
     top: 0,
   });
   const [openPhotoParts, setOpenPhotoParts] = useState<number[] | null>(null);
+  const [frozenDraftText, setFrozenDraftText] = useState<(string | null)[] | null>(null);
 
   const allFormalizeComplete = completedParts
     .slice(0, FORMALIZE_PART_COUNT)
     .every(Boolean);
   const photosAreOpen = Boolean(openPhotoParts?.length);
   const canSubmit = allFormalizeComplete && !photosAreOpen;
+  const readyToResubmit = openPhotoParts?.length === 0;
   const nextAiSuggestion = acceptedAiParts.findIndex(
     (accepted, index) => !accepted && !dismissedAiParts[index],
   );
@@ -337,6 +344,14 @@ export default function TextBox({
         .map(({ id }) => id);
 
       if (remainingParts.length) {
+        setFrozenDraftText(Array.from({ length: PART_COUNT }, (_, index) => {
+          const element = draftTextRefs.current[index];
+          return element?.isConnected ? element.textContent : null;
+        }));
+        clearHidePopoverTimer();
+        clearHideAiPopoverTimer();
+        setActiveSuggestionPart(null);
+        setActiveAiSuggestion(null);
         setOpenPhotoParts(remainingParts);
         return;
       }
@@ -438,25 +453,33 @@ export default function TextBox({
     const aiPartNumber = partNumber - FORMALIZE_PART_COUNT;
     const previousPartComplete =
       partNumber === 1 || completedParts[partIndex - 1];
-    const canRenderFormalize = isFormalizePart && previousPartComplete;
-    const canRenderAi =
-      !isFormalizePart &&
-      allFormalizeComplete &&
-      previousPartComplete;
+    if (!previousPartComplete || (!isFormalizePart && !allFormalizeComplete)) return null;
+
     const isComplete = completedParts[partIndex];
     const skipCurrentAnimation = isFormalizePart
       ? skipFormalizeAnimation
       : skipAiAnimation;
-    const finalDraftText = skipCurrentAnimation
-      ? getFinalDraftText(DRAFT_STEPS[partIndex])
-      : "";
+    const textRef = (element: HTMLElement | null) => {
+      draftTextRefs.current[partIndex] = element;
+    };
+    const showCursor = !frozenDraftText && !skipCurrentAnimation && activeCursor === partNumber;
+    const draftText = frozenDraftText ? (
+      frozenDraftText[partIndex]
+    ) : skipCurrentAnimation ? (
+      <span ref={textRef}>{getFinalDraftText(DRAFT_STEPS[partIndex])}</span>
+    ) : (
+      <AnimatedPart
+        steps={DRAFT_STEPS[partIndex]}
+        textRef={textRef}
+        onComplete={() => completePart(partNumber)}
+        onCursorChange={(isActive) => setPartCursor(partNumber, isActive)}
+      />
+    );
     const dismissedThirdFormalizePart =
       partNumber === FORMALIZE_PART_COUNT && dismissedParts[partIndex];
     const formalizeSeparator = dismissedThirdFormalizePart ? "\n" : "";
 
     if (isFormalizePart) {
-      if (!canRenderFormalize) return null;
-
       return fixedParts[partIndex] ? (
         <span
           className="fixed-text"
@@ -470,33 +493,20 @@ export default function TextBox({
         </span>
       ) : (
         <span
-          className={getErrorTextClassName(partNumber, isComplete)}
-          onMouseEnter={(event) =>
-            showFixSuggestion(partNumber, isComplete, event)
-          }
-          onMouseLeave={hideFixSuggestion}
+          className={getErrorTextClassName(partNumber, isComplete && !frozenDraftText)}
+          onMouseEnter={frozenDraftText ? undefined : (event) =>
+            showFixSuggestion(partNumber, isComplete, event)}
+          onMouseLeave={frozenDraftText ? undefined : hideFixSuggestion}
           style={{ whiteSpace: "pre-line" }}
         >
-          {skipCurrentAnimation ? (
-            <span style={{ whiteSpace: "pre-line" }}>{finalDraftText}</span>
-          ) : (
-            <AnimatedPart
-              steps={DRAFT_STEPS[partIndex]}
-              onComplete={() => completePart(partNumber)}
-              onCursorChange={(isActive) => setPartCursor(partNumber, isActive)}
-            />
-          )}
+          {draftText}
           {formalizeSeparator}
-          {!skipCurrentAnimation &&
-            activeCursor === partNumber &&
-            !dismissedParts[partIndex] && (
+          {showCursor && !dismissedParts[partIndex] && (
             <span className="typing-cursor">|</span>
           )}
         </span>
       );
     }
-
-    if (!canRenderAi) return null;
 
     return acceptedAiParts[aiPartNumber - 1] ? (
       <span
@@ -518,20 +528,12 @@ export default function TextBox({
               : "ai-draft-text"
           }
         >
-          {skipCurrentAnimation ? (
-            finalDraftText
-          ) : (
-            <AnimatedPart
-              steps={DRAFT_STEPS[partIndex]}
-              onComplete={() => completePart(partNumber)}
-              onCursorChange={(isActive) => setPartCursor(partNumber, isActive)}
-            />
-          )}
-          {!skipCurrentAnimation && activeCursor === partNumber && (
+          {draftText}
+          {showCursor && (
             <span className="typing-cursor">|</span>
           )}
         </span>
-        {!dismissedAiParts[aiPartNumber - 1] && (
+        {!frozenDraftText && !dismissedAiParts[aiPartNumber - 1] && (
           <span
             className="ai-suggestion-hover-zone"
             onMouseEnter={(event) =>
@@ -587,8 +589,8 @@ export default function TextBox({
   }, [nextAiSuggestion, allFormalizeComplete]);
 
   useEffect(() => {
-    if (openPhotoParts?.length === 0) submitButtonRef.current?.focus();
-  }, [openPhotoParts]);
+    if (readyToResubmit) submitButtonRef.current?.focus();
+  }, [readyToResubmit]);
 
   useEffect(() => {
     preloadSubmissionPhotos();
@@ -620,7 +622,7 @@ export default function TextBox({
         </button>
         <button
           ref={submitButtonRef}
-          className="submit-btn"
+          className={readyToResubmit ? "submit-btn submit-btn-ready" : "submit-btn"}
           type="button"
           disabled={!canSubmit}
           onClick={handleSubmit}

@@ -232,6 +232,24 @@
   cursor: not-allowed;
 }
 
+.submit-btn-ready {
+  animation: submit-ready 750ms ease-out;
+}
+
+@keyframes submit-ready {
+  40% {
+    filter: brightness(1.5);
+    box-shadow: 0 0 0 5px rgba(65, 105, 225, 0.32);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submit-btn-ready {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(65, 105, 225, 0.45);
+  }
+}
+
 .suggestion-text {
   color: rgba(0, 0, 0, 0.3);
   cursor: pointer;
