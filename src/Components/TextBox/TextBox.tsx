@@ -1,6 +1,7 @@
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { TypeAnimation } from "react-type-animation";
 import SubmissionPhotos from "../SubmissionPhotos/SubmissionPhotos";
+import { preloadSubmissionPhotos } from "../SubmissionPhotos/submissionPhotoAssets";
 import {
   AI_STEPS,
   FORMALIZES_STEPS,
@@ -659,6 +660,10 @@ export default function TextBox({
   useEffect(() => {
     if (openPhotoParts?.length === 0) submitButtonRef.current?.focus();
   }, [openPhotoParts]);
+
+  useEffect(() => {
+    preloadSubmissionPhotos();
+  }, []);
 
   useEffect(() => {
     return () => {
