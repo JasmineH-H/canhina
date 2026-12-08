@@ -1,5 +1,6 @@
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { TypeAnimation } from "react-type-animation";
+import SubmissionPhotos from "../SubmissionPhotos/SubmissionPhotos";
 import {
   AI_STEPS,
   FORMALIZES_STEPS,
@@ -158,6 +159,7 @@ export default function TextBox({
   onStartOver,
 }: TextBoxProps) {
   const letterBoxRef = useRef<HTMLDivElement | null>(null);
+  const submitButtonRef = useRef<HTMLButtonElement | null>(null);
   const fixedTextRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const suggestionTextRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const hidePopoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -193,7 +195,9 @@ export default function TextBox({
     maxHeight: 260,
     top: 0,
   });
-  const [acceptedCount, setAcceptedCount] = useState(0);
+  const [acceptedAiParts, setAcceptedAiParts] = useState(
+    Array(AI_PART_COUNT).fill(false) as boolean[],
+  );
   const [dismissedAiParts, setDismissedAiParts] = useState(
     Array(AI_PART_COUNT).fill(false) as boolean[],
   );
@@ -205,11 +209,16 @@ export default function TextBox({
     maxHeight: 180,
     top: 0,
   });
+  const [openPhotoParts, setOpenPhotoParts] = useState<number[] | null>(null);
 
   const allFormalizeComplete = completedParts
     .slice(0, FORMALIZE_PART_COUNT)
     .every(Boolean);
-  const canSubmit = allFormalizeComplete;
+  const photosAreOpen = Boolean(openPhotoParts?.length);
+  const canSubmit = allFormalizeComplete && !photosAreOpen;
+  const nextAiSuggestion = acceptedAiParts.findIndex(
+    (accepted, index) => !accepted && !dismissedAiParts[index],
+  );
   const stepParts = [...FORMALIZES_STEPS, ...AI_STEPS];
 
   const clearHidePopoverTimer = () => {
@@ -329,7 +338,8 @@ export default function TextBox({
     isActive: boolean,
     event: MouseEvent<HTMLSpanElement>,
   ) => {
-    if (!isActive || acceptedCount >= suggestionNumber) return;
+    const suggestionIndex = suggestionNumber - 1;
+    if (!isActive || acceptedAiParts[suggestionIndex] || dismissedAiParts[suggestionIndex]) return;
 
     clearHideAiPopoverTimer();
     setAiPopoverPosition(
@@ -343,14 +353,22 @@ export default function TextBox({
   };
 
   const handleAccept = () => {
-    if (acceptedCount < AI_PART_COUNT) {
-      const acceptedPartNumber = FORMALIZE_PART_COUNT + acceptedCount + 1;
-      setActiveAiSuggestion(null);
-      completePart(acceptedPartNumber);
-      setPartCursor(acceptedPartNumber, false);
-      setAcceptedCount((prev) => prev + 1);
-      onEffectStep();
-    }
+    if (activeAiSuggestion === null) return;
+
+    const suggestionIndex = activeAiSuggestion - 1;
+    if (acceptedAiParts[suggestionIndex] || dismissedAiParts[suggestionIndex]) return;
+
+    const partNumber = FORMALIZE_PART_COUNT + activeAiSuggestion;
+    clearHideAiPopoverTimer();
+    setActiveAiSuggestion(null);
+    completePart(partNumber);
+    setPartCursor(partNumber, false);
+    setAcceptedAiParts((prev) => {
+      const next = [...prev];
+      next[suggestionIndex] = true;
+      return next;
+    });
+    onEffectStep();
   };
 
   const handleDismissAiSuggestion = () => {
@@ -380,6 +398,28 @@ export default function TextBox({
       if (isActive) return partNumber;
       return current === partNumber ? 0 : current;
     });
+  };
+
+  const handleSubmit = () => {
+    if (!canSubmit) return;
+
+    if (openPhotoParts === null) {
+      const acceptedParts = [...fixedParts, ...acceptedAiParts];
+      const remainingParts = REPLACEMENT_PARTS
+        .filter((_, index) => !acceptedParts[index])
+        .map(({ id }) => id);
+
+      if (remainingParts.length) {
+        setOpenPhotoParts(remainingParts);
+        return;
+      }
+    }
+
+    onSubmit();
+  };
+
+  const handleClosePhoto = (partId: number) => {
+    setOpenPhotoParts((parts) => parts?.filter((id) => id !== partId) ?? null);
   };
 
   const renderFixSuggestion = () => {
@@ -528,7 +568,7 @@ export default function TextBox({
 
     if (!canRenderAi) return null;
 
-    return acceptedCount >= aiPartNumber ? (
+    return acceptedAiParts[aiPartNumber - 1] ? (
       <span
         className="suggestion-text accepted"
         ref={(element) => {
@@ -598,11 +638,11 @@ export default function TextBox({
   }, [lastFixedPart]);
 
   useEffect(() => {
-    if (!allFormalizeComplete || acceptedCount >= AI_PART_COUNT) return;
+    if (!allFormalizeComplete || nextAiSuggestion === -1) return;
 
     const animationFrame = requestAnimationFrame(() => {
       const letterBox = letterBoxRef.current;
-      const activeSuggestion = suggestionTextRefs.current[acceptedCount];
+      const activeSuggestion = suggestionTextRefs.current[nextAiSuggestion];
       if (!letterBox || !activeSuggestion) return;
 
       const letterBoxRect = letterBox.getBoundingClientRect();
@@ -614,7 +654,11 @@ export default function TextBox({
     });
 
     return () => cancelAnimationFrame(animationFrame);
-  }, [acceptedCount, allFormalizeComplete]);
+  }, [nextAiSuggestion, allFormalizeComplete]);
+
+  useEffect(() => {
+    if (openPhotoParts?.length === 0) submitButtonRef.current?.focus();
+  }, [openPhotoParts]);
 
   useEffect(() => {
     return () => {
@@ -641,13 +685,19 @@ export default function TextBox({
           Start Over
         </button>
         <button
+          ref={submitButtonRef}
           className="submit-btn"
+          type="button"
           disabled={!canSubmit}
-          onClick={onSubmit}
+          onClick={handleSubmit}
         >
           Submit
         </button>
       </div>
+
+      {openPhotoParts && photosAreOpen && (
+        <SubmissionPhotos partIds={openPhotoParts} onClose={handleClosePhoto} />
+      )}
     </div>
   );
 }

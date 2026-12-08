@@ -1,0 +1,88 @@
+.submission-photos {
+  --window-width: min(34vw, 400px);
+  --photo-height: min(26vw, 258px, 29dvh);
+
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.submission-photo-window {
+  position: absolute;
+  width: var(--window-width);
+  box-sizing: border-box;
+  border: 1px solid #777;
+  background: #dedede;
+  box-shadow: 3px 6px 16px rgb(0 0 0 / 40%);
+  pointer-events: auto;
+}
+
+.submission-photo-window[data-part="1"] { left: 7%; top: 7%; }
+.submission-photo-window[data-part="2"] { left: 30%; top: calc(7% + 36px); }
+.submission-photo-window[data-part="3"] { left: 57%; top: calc(7% + 72px); }
+.submission-photo-window[data-part="4"] { left: 12%; top: 47%; }
+.submission-photo-window[data-part="5"] { left: 36%; top: calc(47% + 36px); }
+.submission-photo-window[data-part="6"] { left: 61%; top: calc(47% + 72px); }
+
+.submission-photo-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 32px;
+  border-bottom: 1px solid #888;
+  background: linear-gradient(#ededed, #bcbcbc);
+}
+
+.submission-photo-close {
+  width: 38px;
+  border: 0;
+  border-left: 1px solid #888;
+  background: #d0d0d0;
+  color: #555;
+  font: 700 23px/1 var(--sans);
+  cursor: pointer;
+}
+
+.submission-photo-close:hover {
+  background: #b8b8b8;
+  color: #222;
+}
+
+.submission-photo-close:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: -3px;
+}
+
+.submission-photo-window img {
+  display: block;
+  width: 100%;
+  height: var(--photo-height);
+  object-fit: contain;
+  background: #262626;
+  color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .submission-photo-window {
+    animation: submission-photo-appear 120ms ease-out both;
+  }
+
+  @keyframes submission-photo-appear {
+    from { opacity: 0; transform: scale(.93); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+  .submission-photos {
+    --window-width: min(53vw, 275px);
+    --photo-height: min(32vw, max(40px, calc(24dvh - 48px)));
+  }
+
+  .submission-photo-window[data-part="1"] { left: 4%; top: 5%; }
+  .submission-photo-window[data-part="2"] { left: 43%; top: calc(5% + 35px); }
+  .submission-photo-window[data-part="3"] { left: 7%; top: 34%; }
+  .submission-photo-window[data-part="4"] { left: 44%; top: calc(34% + 35px); }
+  .submission-photo-window[data-part="5"] { left: 5%; top: 63%; }
+  .submission-photo-window[data-part="6"] { left: 42%; top: calc(63% + 35px); }
+}
