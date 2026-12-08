@@ -5,6 +5,7 @@ import MainPanel from "./Components/MainPanel/MainPanel";
 import FlickerScreen from "./Components/FlickerScreen/FlickerScreen";
 import TextEffect from "./Components/TextEffect/TextEffect";
 import TerminalLog from "./Components/TerminalLog/TerminalLog";
+import { getRewriteStats } from "./Components/TextBox/rewriteStats";
 
 const SUBMISSION_COUNT_STORAGE_KEY = "canina.totalSubmissions";
 const SUBMISSION_COUNT_API_PATH = "/api/submission-count";
@@ -62,6 +63,7 @@ function App() {
   const [submissionCount, setSubmissionCount] = useState(
     readStoredSubmissionCount,
   );
+  const [rewriteStats, setRewriteStats] = useState(() => getRewriteStats([]));
   const flickerTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -84,7 +86,9 @@ function App() {
     }, 700);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (acceptedPartIds: number[]) => {
+    setRewriteStats(getRewriteStats(acceptedPartIds));
+
     setSubmissionCount((prev) => {
       const nextCount = prev + 1;
       saveStoredSubmissionCount(nextCount);
@@ -173,6 +177,7 @@ function App() {
       ) : (
         <TerminalLog
           submissionCount={submissionCount}
+          rewriteStats={rewriteStats}
           onShutdownComplete={handleTerminalComplete}
         />
       )}

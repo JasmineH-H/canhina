@@ -6,7 +6,7 @@ import "./MainPanel.css";
 type MainPanelProps = {
   onEffectStep: () => void;
   onStandardizeStep: () => void;
-  onSubmit: () => void;
+  onSubmit: (acceptedPartIds: number[]) => void;
   onStartOver: () => void;
   onTypingStartOver: () => void;
 };
@@ -21,8 +21,8 @@ const MainPanel = ({
   const [submitted, setSubmitted] = useState(false);
   const [typingResetKey, setTypingResetKey] = useState(0);
 
-  const handleSubmit = () => {
-    onSubmit();
+  const handleSubmit = (acceptedPartIds: number[]) => {
+    onSubmit(acceptedPartIds);
     setSubmitted(true);
   };
 

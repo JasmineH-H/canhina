@@ -3,11 +3,11 @@ import { TypeAnimation } from "react-type-animation";
 import SubmissionPhotos from "../SubmissionPhotos/SubmissionPhotos";
 import { preloadSubmissionPhotos } from "../SubmissionPhotos/submissionPhotoAssets";
 import {
-  AI_STEPS,
-  FORMALIZES_STEPS,
+  DRAFT_STEPS,
   REPLACEMENT_PARTS,
   type SourceStep,
 } from "./TypingContent";
+import { buildAnimationBlocks, getFinalDraftText } from "./draftAnimation";
 import "./TextBox.css";
 
 const POPOVER_HIDE_DELAY = 350;
@@ -19,20 +19,10 @@ const SKIP_AI_TYPE_ANIMATION = false;
 const SKIP_ALL_TYPE_ANIMATION = false;
 
 type TextBoxProps = {
-  onSubmit: () => void;
+  onSubmit: (acceptedPartIds: number[]) => void;
   onEffectStep: () => void;
   onStandardizeStep: () => void;
   onStartOver: () => void;
-};
-
-type AnimationBlock = {
-  delayAfter: number;
-  delayBefore: number;
-  deletionSpeed: number;
-  fromText: string;
-  id: number;
-  speed: number;
-  toText: string;
 };
 
 type AnimatedPartProps = {
@@ -40,69 +30,6 @@ type AnimatedPartProps = {
   onCursorChange: (isActive: boolean) => void;
   steps: SourceStep[];
 };
-
-const buildAnimationBlocks = (steps: SourceStep[]): AnimationBlock[] => {
-  let buffer = "";
-  let delayBefore = 0;
-  const blocks: AnimationBlock[] = [];
-
-  const addBlock = ({
-    deletionSpeed,
-    speed,
-    toText,
-  }: {
-    deletionSpeed: number;
-    speed: number;
-    toText: string;
-  }) => {
-    blocks.push({
-      delayAfter: 0,
-      delayBefore,
-      deletionSpeed,
-      fromText: buffer,
-      id: blocks.length,
-      speed,
-      toText,
-    });
-    buffer = toText;
-    delayBefore = 0;
-  };
-
-  steps.forEach((step) => {
-    if (step.type === "T") {
-      addBlock({
-        deletionSpeed: step.speed,
-        speed: step.speed,
-        toText: buffer + step.text,
-      });
-      return;
-    }
-
-    if (step.type === "D") {
-      const deleteCount =
-        step.count >= 999 ? buffer.length : Math.min(step.count, buffer.length);
-      addBlock({
-        deletionSpeed: step.speed,
-        speed: step.speed,
-        toText: buffer.slice(0, Math.max(0, buffer.length - deleteCount)),
-      });
-      return;
-    }
-
-    if (step.type === "P") {
-      delayBefore += step.duration;
-    }
-  });
-
-  if (delayBefore > 0 && blocks.length > 0) {
-    blocks[blocks.length - 1].delayAfter = delayBefore;
-  }
-
-  return blocks;
-};
-
-const getFinalDraftText = (steps: SourceStep[]) =>
-  buildAnimationBlocks(steps).at(-1)?.toText ?? "";
 
 function AnimatedPart({ onComplete, onCursorChange, steps }: AnimatedPartProps) {
   const animationBlocks = useMemo(() => buildAnimationBlocks(steps), [steps]);
@@ -220,7 +147,6 @@ export default function TextBox({
   const nextAiSuggestion = acceptedAiParts.findIndex(
     (accepted, index) => !accepted && !dismissedAiParts[index],
   );
-  const stepParts = [...FORMALIZES_STEPS, ...AI_STEPS];
 
   const clearHidePopoverTimer = () => {
     if (hidePopoverTimerRef.current) {
@@ -404,8 +330,8 @@ export default function TextBox({
   const handleSubmit = () => {
     if (!canSubmit) return;
 
+    const acceptedParts = [...fixedParts, ...acceptedAiParts];
     if (openPhotoParts === null) {
-      const acceptedParts = [...fixedParts, ...acceptedAiParts];
       const remainingParts = REPLACEMENT_PARTS
         .filter((_, index) => !acceptedParts[index])
         .map(({ id }) => id);
@@ -416,7 +342,10 @@ export default function TextBox({
       }
     }
 
-    onSubmit();
+    const acceptedPartIds = REPLACEMENT_PARTS
+      .filter((_, index) => acceptedParts[index])
+      .map(({ id }) => id);
+    onSubmit(acceptedPartIds);
   };
 
   const handleClosePhoto = (partId: number) => {
@@ -519,7 +448,7 @@ export default function TextBox({
       ? skipFormalizeAnimation
       : skipAiAnimation;
     const finalDraftText = skipCurrentAnimation
-      ? getFinalDraftText(stepParts[partIndex])
+      ? getFinalDraftText(DRAFT_STEPS[partIndex])
       : "";
     const dismissedThirdFormalizePart =
       partNumber === FORMALIZE_PART_COUNT && dismissedParts[partIndex];
@@ -552,7 +481,7 @@ export default function TextBox({
             <span style={{ whiteSpace: "pre-line" }}>{finalDraftText}</span>
           ) : (
             <AnimatedPart
-              steps={stepParts[partIndex]}
+              steps={DRAFT_STEPS[partIndex]}
               onComplete={() => completePart(partNumber)}
               onCursorChange={(isActive) => setPartCursor(partNumber, isActive)}
             />
@@ -593,7 +522,7 @@ export default function TextBox({
             finalDraftText
           ) : (
             <AnimatedPart
-              steps={stepParts[partIndex]}
+              steps={DRAFT_STEPS[partIndex]}
               onComplete={() => completePart(partNumber)}
               onCursorChange={(isActive) => setPartCursor(partNumber, isActive)}
             />

@@ -697,6 +697,8 @@ export const AI_3_STEPS: SourceStep[] = [
 
 export const AI_STEPS: SourceStep[][] = [AI_1_STEPS, AI_2_STEPS, AI_3_STEPS];
 
+export const DRAFT_STEPS = [...FORMALIZES_STEPS, ...AI_STEPS];
+
 export type ReplacementPart = {
   id: number;
   text: string;

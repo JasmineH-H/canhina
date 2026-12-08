@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { RewriteStats } from "../TextBox/rewriteStats";
 import "./TerminalLog.css";
 
 const CHARACTER_PRINT_DELAY = 24;
@@ -7,17 +8,31 @@ const SHUTDOWN_ANIMATION_DURATION = 3350;
 
 type TerminalLogProps = {
   onShutdownComplete: () => void;
+  rewriteStats: RewriteStats;
   submissionCount: number;
 };
 
+function formatMetric(label: string, value: number | string) {
+  return label.padEnd(17) + String(value).padStart(6);
+}
+
 export default function TerminalLog({
   onShutdownComplete,
+  rewriteStats,
   submissionCount,
 }: TerminalLogProps) {
   const logRef = useRef<HTMLPreElement | null>(null);
-  const lines = useMemo(
-    () =>
-      `====================
+  const logText = useMemo(() => {
+    const {
+      netWordChange, outputWords, rewrittenSections, sourceWords, totalSections,
+      wordReduction, wordsAdded, wordsRemoved,
+    } = rewriteStats;
+    const sectionCount = [rewrittenSections, totalSections]
+      .map((count) => String(count).padStart(2, "0"))
+      .join("/");
+    const signedWordChange = netWordChange > 0 ? `+${netWordChange}` : netWordChange;
+
+    return `====================
 SYS_AUDIT   RPT V2.0
 ACCESS:      GRANTED
 CLEARANCE:    LEVEL4
@@ -40,13 +55,14 @@ INDIVID  >> COMPLNCE
 
 ====================
 [II]  DATA_REDUCTION
-SRC_BUF:     5241CHR
-SRC_LANG:       [ZH]
+${formatMetric("REWRITES", sectionCount)}
+${formatMetric("SOURCE WORDS", sourceWords)}
+${formatMetric("OUTPUT WORDS", outputWords)}
 
-EMO_DENSITY:    HIGH
-OUT_TGT:      298WRD
-FILT_RATE:    94.31%
-LATENCY:     0.82SEC
+${formatMetric("WORDS REMOVED", wordsRemoved)}
+${formatMetric("WORDS ADDED", wordsAdded)}
+${formatMetric("NET WORD CHANGE", signedWordChange)}
+${formatMetric("WORD REDUCTION", `${wordReduction.toFixed(1)}%`)}
 
 ====================
 [III]     PURGED_LOG
@@ -72,10 +88,8 @@ FLAG:  ZERO_LBR_VAL
 [IV]     FINAL_CHECK
 LING_ALGO:   100.00%
 INDIVID:      <0.50%
-STATUS:  [COMPLIANT]`.split("\n"),
-    [submissionCount],
-  );
-  const logText = lines.join("\n");
+STATUS:  [COMPLIANT]`;
+  }, [rewriteStats, submissionCount]);
   const [visibleCharacterCount, setVisibleCharacterCount] = useState(0);
   const [isShuttingDown, setIsShuttingDown] = useState(false);
 
