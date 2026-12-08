@@ -41,17 +41,15 @@
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: rgb(245 245 245 / 88%);
-  color: #565656;
+  background: transparent;
+  color: rgb(86 86 86 / 68%);
   font: 600 26px/1 var(--sans);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .submission-photo-close:hover {
-  background: #eee;
-  color: #333;
+  color: #565656;
 }
 
 .submission-photo-close:focus-visible {
